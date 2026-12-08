@@ -19,6 +19,8 @@ A Retrieval-Augmented Generation (RAG) chatbot that answers questions **only fro
 - **Cost and latency visibility:** time per pipeline step and tokens used, shown on every answer.
 - **Evaluation suite:** scores retrieval, accuracy, faithfulness, refusals and follow-ups.
 - **Live ingestion:** drag a file into the UI and it's searchable seconds later.
+- **Incremental indexing:** on start (or **Rescan**), only new or edited files are re-embedded, and chunks of deleted files are removed. Files are compared by content fingerprint (SHA-256).
+- **OCR for scanned PDFs (optional):** pages that are images are read with RapidOCR, locally.
 - **Provider-agnostic:** works with Groq, OpenAI or a fully local Ollama by editing `.env`.
 
 ## How it works
@@ -80,7 +82,17 @@ uvicorn app.main:app
 
 Open **http://localhost:8000** for the chat or **http://localhost:8000/docs** for the interactive API.
 
-On first start, the sample documents in `data/` are ingested automatically. The embedding model (~80 MB) downloads once.
+On every start, `data/` is synced with the index automatically. The embedding model (~80 MB) downloads once.
+
+**Scanned PDFs:** to index PDFs that are only images, also run `pip install rapidocr_onnxruntime==1.4.4`. Without it, such files are reported as "no text found" instead of being indexed silently with 0 chunks.
+
+### Keeping the index up to date
+
+| You… | What happens |
+|---|---|
+| Upload a file in the UI | Indexed immediately. Uploading a file with the same name replaces the old version. |
+| Add, edit or delete a file in `data/` directly | Picked up on the next server start, by clicking **Rescan** in the UI, or with `python -m app.ingest` |
+| Change `CHUNK_SIZE` / `CHUNK_OVERLAP` | Run `python -m app.ingest --all` to rebuild everything |
 
 ## API
 
@@ -88,6 +100,7 @@ On first start, the sample documents in `data/` are ingested automatically. The 
 |---|---|---|
 | `GET` | `/health` | Status, chunk count, loaded documents, model |
 | `POST` | `/ingest` | Upload PDF/TXT/MD files (multipart `files`) |
+| `POST` | `/sync` | Re-scan `data/`: index new/edited files, remove deleted ones |
 | `POST` | `/query` | `{"question": "...", "history": [...]}` → answer, cited sources, metrics |
 | `POST` | `/verify` | `{"question", "answer", "sources"}` → judge verdict and reason |
 
@@ -119,7 +132,8 @@ docs/              architecture, meeting guide, screenshots
 ## Developer commands
 
 ```bash
-python -m app.ingest                         # re-ingest everything in data/
+python -m app.ingest                         # sync data/ with the index (only changed files)
+python -m app.ingest --all                   # rebuild the whole index
 python -m app.retrieve "vacation days"       # inspect retrieved chunks and distances
 python -m app.generate "learning budget?"    # run the full pipeline in the terminal
 python -m app.judge                          # judge accepts a true answer, rejects a fake one
@@ -152,7 +166,7 @@ All settings live in `.env` (see [.env.example](.env.example)).
 
 - Fixed-size chunking: tables and answers spread across sections can be split badly.
 - The distance threshold is a coarse filter, so vague questions and off-topic questions can score alike. The prompt rule makes the final call.
-- Scanned PDFs need OCR first. The embedding model is English-focused.
+- OCR is optional and quality depends on the scan. The embedding model is English-focused.
 - No authentication or per-document access control.
 - Retrieved chunks are sent to the LLM provider. Use Ollama for fully local processing.
 

@@ -76,7 +76,7 @@ An **embedding** is a list of numbers that captures meaning. Each chunk gets exa
 - **Chunking is simple:** fixed character size, cut before headings where possible. Tables, and answers spread across many sections, can be split badly.
 - **Memory is short and costs an extra LLM call:** only the last 3 turns are used, and each follow-up adds ~0.7 s for the rewrite. A wrong rewrite leads to a wrong search; the "Searched for" line makes that visible.
 - **The judge is also an LLM.** It's a strong signal, not proof. It can be wrong, and it adds ~1 s and tokens, which is why it runs on demand rather than on every answer.
-- **Scanned PDFs** (images) have no text layer, so they need OCR first.
+- **Scanned PDFs** (images) have no text layer. Optional local OCR handles them, but quality depends on the scan, and tables or handwriting may be read badly.
 - **The distance threshold (0.9) is a rough filter, not a precise one.** Vague questions score low similarity even when the answer exists: "what is the policy on leaves?" scored 0.80 and was wrongly rejected when the threshold was 0.8. Some off-topic questions score about the same (e.g. "stock price" 0.84). The two groups overlap, so the threshold only blocks clearly unrelated questions and the LLM rule makes the precise decision. `python -m scripts.distance_report` shows the numbers used to tune it.
 - **Questions about the bot itself** ("what do you know?") can't be answered from document chunks. The "I don't know" reply lists the loaded documents instead.
 - **Small LLM:** a 20B model can occasionally mis-cite or still guess. Bigger models (e.g. gpt-oss-120b, also on Groq) are more reliable.
@@ -117,6 +117,12 @@ The metrics line shows tokens. The average is ~800 tokens per question. At gpt-4
 
 **Q: What would you improve next?**
 Hybrid search (keywords + vectors), a reranker model, streaming answers, user authentication with per-document access rights, and collecting user feedback to grow the evaluation set.
+
+**Q: What happens when a document is updated?**
+Each chunk stores a fingerprint (SHA-256 hash) of its file's content. On startup, or when you click **Rescan**, the app compares every file in `data/` with the stored fingerprints. New files are indexed, edited files have their old chunks deleted and are re-indexed, deleted files have their chunks removed, and unchanged files are skipped, so nothing is re-embedded needlessly. This is called **incremental indexing**. Without it, a RAG system keeps answering from outdated versions ("stale index"), which is one of the most common problems in real deployments.
+
+**Q: What about scanned documents?**
+A scanned PDF is just pictures: there's no text to extract, so it would produce 0 chunks. The app detects pages with no text layer and runs local OCR (RapidOCR) on the images. If OCR isn't installed, the upload shows a clear warning instead of failing silently.
 
 **Q: Why chunk at all? Why not give the whole document to the LLM?**
 Cost, speed and focus. Sending 3 relevant paragraphs is cheaper and faster than sending 300 pages, and models answer more accurately when the context is focused. It also tells us exactly which passage supports the answer.

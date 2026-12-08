@@ -12,16 +12,19 @@ from pydantic import BaseModel
 
 from app.config import DATA_DIR, LLM_MODEL, ROOT, SUPPORTED_TYPES
 from app.generate import answer
-from app.ingest import ingest_file, ingest_folder
+from app.ingest import ingest_file, ocr_available, sync_folder
 from app.judge import judge
 from app.store import get_collection
+
+NO_TEXT_HINT = ("no text found. It is probably a scanned PDF (images only)."
+                " Install OCR with: pip install rapidocr_onnxruntime, then upload it again.")
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # First run: if the vector store is empty, ingest the sample documents in data/.
-    if get_collection().count() == 0:
-        ingest_folder()
+    # On every start: index new/changed files in data/, drop chunks of deleted files.
+    report = sync_folder()
+    print("Index sync:", {k: v for k, v in report.items() if v})
     yield
 
 
@@ -55,21 +58,32 @@ def health():
         "chunks_in_store": collection.count(),
         "llm_model": LLM_MODEL,
         "documents": [{"name": n, "chunks": c} for n, c in sorted(counts.items())],
+        "ocr": ocr_available(),
     }
 
 
 @app.post("/ingest")
 async def ingest(files: list[UploadFile]):
     """Upload one or more PDF/TXT/MD files. They are saved to data/ and ingested."""
-    results = {}
+    results, warnings = {}, []
     for f in files:
         name = Path(f.filename).name  # strip any folder path from the uploaded name
         if Path(name).suffix.lower() not in SUPPORTED_TYPES:
             raise HTTPException(400, f"{name}: only PDF, TXT and MD files are supported")
         path = DATA_DIR / name
-        path.write_bytes(await f.read())
+        path.write_bytes(await f.read())  # same name = the file is replaced and re-indexed
         results[name] = ingest_file(path)
-    return {"ingested": results, "chunks_in_store": get_collection().count()}
+        if results[name] == 0:
+            warnings.append(f"{name}: {NO_TEXT_HINT}")
+    return {"ingested": results, "warnings": warnings, "chunks_in_store": get_collection().count()}
+
+
+@app.post("/sync")
+def sync():
+    """Re-scan data/: index new or edited files, remove chunks of deleted files."""
+    report = sync_folder()
+    return {**report, "warnings": [f"{n}: {NO_TEXT_HINT}" for n in report["no_text"]],
+            "chunks_in_store": get_collection().count()}
 
 
 @app.post("/query")
