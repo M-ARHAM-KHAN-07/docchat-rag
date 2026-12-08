@@ -1,0 +1,28 @@
+Nimbus Drive - Product FAQ
+
+What is Nimbus Drive?
+Nimbus Drive is a cloud file storage and sharing service made by Nimbus Labs. It lets teams store, sync and share files across Windows, macOS, Linux, iOS and Android devices.
+
+What plans are available?
+There are three plans:
+- Free: 15 GB of storage, 1 user, files can be shared by link.
+- Team: 1 TB of storage per user, costs 8 EUR per user per month, includes shared folders and version history for 30 days.
+- Enterprise: unlimited storage, costs 20 EUR per user per month, includes single sign-on (SSO), audit logs, and version history for 365 days.
+
+What is the maximum file size?
+Individual files can be up to 50 GB on the Team and Enterprise plans, and up to 2 GB on the Free plan.
+
+How do I recover a deleted file?
+Deleted files go to the Trash folder. Files stay in Trash for 30 days on all plans, after which they are permanently deleted. To restore a file, open Trash, right-click the file and choose "Restore".
+
+Does Nimbus Drive work offline?
+Yes. The desktop app keeps a local copy of files marked "Available offline". Changes made offline are synced automatically when the device reconnects. If the same file was edited in two places, Nimbus Drive keeps both versions and adds "(conflicted copy)" to the name of one of them.
+
+Where is my data stored?
+All customer data is stored in data centers in Frankfurt (Germany) and Dublin (Ireland). Enterprise customers can choose to keep their data in a single region.
+
+How do I contact support?
+Free plan users can use the community forum. Team plan users get email support with a response within 24 hours. Enterprise customers get 24/7 phone support and a dedicated account manager.
+
+Can I cancel at any time?
+Yes. Team plans are billed monthly and can be cancelled at any time. Enterprise plans are billed annually. After cancelling, data stays available in read-only mode for 60 days.

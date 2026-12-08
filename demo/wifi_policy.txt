@@ -1,0 +1,1 @@
+Office Wi-Fi policy: the guest Wi-Fi network is called NimbusGuest and its password resets every Monday.

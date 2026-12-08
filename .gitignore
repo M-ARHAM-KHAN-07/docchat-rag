@@ -1,0 +1,22 @@
+# Secrets
+.env
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Generated vector database (rebuilt automatically on start)
+chroma_db/
+
+# Uploaded documents stay local; only the fictional samples are committed
+data/*
+!data/employee_handbook.md
+!data/product_faq.txt
+!data/security_policy.pdf
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
