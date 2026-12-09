@@ -4,6 +4,7 @@ Run:   python -m tests.test_mcp_server
 """
 import asyncio
 import json
+import os
 import sys
 import tempfile
 from pathlib import Path
@@ -51,8 +52,12 @@ async def main() -> int:
             off = payload(await session.call_tool("search_documents", {"query": "What is the capital of Australia?"}))["passages"]
             check("search_documents ignores samples for off-topic query", not any(p["source"] in samples for p in off))
 
-            ans = payload(await session.call_tool("ask_documents", {"question": "What is the minimum password length?"}))
-            check("ask_documents answers with a citation", "14" in ans["answer"] and bool(ans["sources"]), ans["answer"][:90])
+            # ask_documents calls the LLM, so it needs an API key (skipped in CI, which has none).
+            if os.getenv("LLM_API_KEY") or (Path(__file__).resolve().parent.parent / ".env").exists():
+                ans = payload(await session.call_tool("ask_documents", {"question": "What is the minimum password length?"}))
+                check("ask_documents answers with a citation", "14" in ans["answer"] and bool(ans["sources"]), ans["answer"][:90])
+            else:
+                print("[SKIP] ask_documents (no LLM_API_KEY)")
 
     print("\nAll MCP checks passed." if not failures else f"\n{failures} MCP check(s) failed.")
     return failures

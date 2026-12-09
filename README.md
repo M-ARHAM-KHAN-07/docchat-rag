@@ -1,5 +1,6 @@
 # DocChat: RAG over your documents
 
+[![Tests](https://github.com/M-ARHAM-KHAN-07/docchat-rag/actions/workflows/tests.yml/badge.svg)](https://github.com/M-ARHAM-KHAN-07/docchat-rag/actions/workflows/tests.yml)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-14213D?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-backend-4A6FA5?logo=fastapi&logoColor=white)
 ![Chroma](https://img.shields.io/badge/Chroma-vector%20store-4A6FA5)
