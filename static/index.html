@@ -267,7 +267,7 @@ async function refreshStatus() {
     $("dot").classList.add("on");
     $("status").innerHTML = `${h.demo ? "Public demo" : "Online"} · ${h.chunks_in_store} chunks · OCR ${h.ocr ? "on" : "off"}<br>${esc(h.llm_model)}`;
     if (h.demo) {
-      $("syncBtn").hidden = true;
+      $("syncBtn").style.display = "none";
       $("addDocs").innerHTML = `<div class="side-title">Public demo</div>
         <div class="upload-msg">Uploads are off here. The documents are a fictional company's.
         <a href="https://github.com/M-ARHAM-KHAN-07/docchat-rag" target="_blank" rel="noopener" style="color:#fff">Run it locally</a>
