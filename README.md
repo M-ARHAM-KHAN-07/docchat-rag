@@ -23,6 +23,8 @@ A Retrieval-Augmented Generation (RAG) chatbot that answers questions **only fro
 - **Live ingestion:** drag a file into the UI and it's searchable seconds later.
 - **Incremental indexing:** on start (or **Rescan**), only new or edited files are re-embedded, and chunks of deleted files are removed. Files are compared by content fingerprint (SHA-256).
 - **OCR for scanned PDFs (optional):** pages that are images are read with RapidOCR, locally.
+- **MCP server:** Claude and other AI assistants can search the same knowledge base as a tool.
+- **Deployable demo:** Docker image with a read-only, rate-limited demo mode for Hugging Face Spaces.
 - **Provider-agnostic:** works with Groq, OpenAI or a fully local Ollama by editing `.env`.
 
 ## Screenshots
@@ -122,6 +124,53 @@ curl -X POST http://localhost:8000/query -H "Content-Type: application/json" \
      -d '{"question": "How many vacation days do I get?"}'
 ```
 
+## Use it from Claude or other AI assistants (MCP)
+
+`mcp_server.py` exposes the knowledge base as an [MCP](https://modelcontextprotocol.io) server, so Claude Desktop, Claude Code, Cursor or any MCP client can search your documents as a tool.
+
+| Tool | What it does | Calls the LLM? |
+|---|---|---|
+| `list_documents` | Indexed files and their chunk counts | No |
+| `search_documents` | Top matching passages with file, page and distance | No |
+| `ask_documents` | Full DocChat answer with citations, or "I don't know" | Yes |
+
+All three are marked read-only. Add it to Claude Code:
+
+```bash
+claude mcp add docchat -- /full/path/to/docchat-rag/.venv/Scripts/python /full/path/to/docchat-rag/mcp_server.py
+```
+
+or to Claude Desktop's `claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "docchat": {
+      "command": "C:/full/path/to/docchat-rag/.venv/Scripts/python.exe",
+      "args": ["C:/full/path/to/docchat-rag/mcp_server.py"]
+    }
+  }
+}
+```
+
+(On macOS/Linux the Python path is `.venv/bin/python`.) Then ask *"Use docchat to find our password policy"*. Test it without a client: `python -m tests.test_mcp_server`.
+
+> **Privacy:** any MCP client you connect can read everything in the index. Don't index files you wouldn't paste into that assistant.
+
+## Public demo (Hugging Face Spaces)
+
+The `Dockerfile` runs DocChat in **demo mode**: uploads and rescans are disabled, questions are capped at 500 characters, and each visitor gets `RATE_LIMIT` (20) LLM calls per hour, so a public link can't burn through the API key's quota.
+
+```bash
+pip install huggingface_hub
+hf auth login                                   # token with write access
+python -m scripts.deploy_space <hf-username>/docchat
+```
+
+Then add `LLM_API_KEY` as a **secret** in the Space settings. The script uploads only an explicit list of files (code and the 3 sample documents), never `.env` or other files in `data/`.
+
+Any Docker host works too: `docker build -t docchat . && docker run -p 7860:7860 -e LLM_API_KEY=... docchat`.
+
 ## Project structure
 
 ```
@@ -135,10 +184,12 @@ app/
 ├── llm.py         single LLM client (timing + token counts)
 └── main.py        FastAPI endpoints, serves the UI
 static/index.html  chat UI
+mcp_server.py      MCP server: the same search as tools for AI assistants
+Dockerfile         public demo container (Hugging Face Spaces)
 data/              sample documents (fictional company)
 demo/              a file to upload live during a demo
-tests/             evaluation suite
-scripts/           sample PDF generator, threshold tuning, embedding explainers
+tests/             evaluation suite, MCP server test
+scripts/           sample PDF generator, threshold tuning, embedding explainers, Space deploy
 docs/              architecture, meeting guide, screenshots
 ```
 
@@ -170,6 +221,8 @@ All settings live in `.env` (see [.env.example](.env.example)).
 | `TOP_K` | `4` | Chunks retrieved per question |
 | `MAX_DISTANCE` | `0.9` | Cosine-distance cutoff (0 = same meaning, 1 = unrelated) |
 | `CHUNK_SIZE` / `CHUNK_OVERLAP` | `800` / `150` | Characters per chunk / shared between neighbours |
+| `DEMO_MODE` | `false` | Public demo: no uploads, rate-limited questions |
+| `RATE_LIMIT` | `20` | LLM calls per visitor per hour in demo mode |
 
 **Switching providers:**
 - OpenAI: `LLM_BASE_URL=https://api.openai.com/v1`, `LLM_MODEL=gpt-4o-mini`, `JUDGE_MODEL=gpt-4o`
@@ -187,7 +240,8 @@ All settings live in `.env` (see [.env.example](.env.example)).
 
 - [ ] Hybrid search (BM25 + vectors) and a reranker
 - [ ] Agentic RAG: let the model decide when and what to search
-- [ ] Expose search as an MCP server for other AI tools
+- [x] Expose search as an MCP server for other AI tools
+- [x] Public demo container with rate limiting
 - [ ] Streaming responses
 - [ ] Auth and per-document permissions
 

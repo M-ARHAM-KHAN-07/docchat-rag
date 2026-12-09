@@ -1,0 +1,13 @@
+.env
+.venv/
+chroma_db/
+data/*
+!data/employee_handbook.md
+!data/product_faq.txt
+!data/security_policy.pdf
+**/__pycache__/
+.git/
+docs/
+tests/
+scripts/
+demo/

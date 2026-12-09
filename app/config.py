@@ -25,3 +25,9 @@ CHUNK_SIZE = int(os.getenv("CHUNK_SIZE", 800))
 CHUNK_OVERLAP = int(os.getenv("CHUNK_OVERLAP", 150))
 
 SUPPORTED_TYPES = {".pdf", ".txt", ".md"}
+
+# Public demo (e.g. Hugging Face Spaces): no uploads/rescans, and a per-visitor limit
+# on LLM calls so strangers can't use up the API key's quota.
+DEMO_MODE = os.getenv("DEMO_MODE", "false").lower() in ("1", "true", "yes")
+RATE_LIMIT = int(os.getenv("RATE_LIMIT", 20))  # LLM calls per visitor per hour (demo mode only)
+MAX_QUESTION_CHARS = 500

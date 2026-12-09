@@ -6,6 +6,7 @@ chromadb==1.5.9           # local vector database (+ built-in MiniLM embedding m
 pypdf==7.3.1              # extracts text from PDFs
 openai==3.66.0            # client for any OpenAI-compatible LLM API (Groq, OpenAI, Ollama)
 fpdf2==2.8.9              # only used once, to generate the sample PDF
+mcp==2.3.0                # MCP server (mcp_server.py) so AI assistants can search the documents
 
 # Optional: OCR for scanned PDFs (pages that are images, with no text layer).
 # Install with:  pip install rapidocr_onnxruntime==1.4.4

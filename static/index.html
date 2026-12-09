@@ -208,7 +208,7 @@
     <div class="doc-list" id="docList"></div>
   </div>
 
-  <div>
+  <div id="addDocs">
     <div class="side-title">Add documents</div>
     <label class="drop" id="drop">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
@@ -265,7 +265,14 @@ async function refreshStatus() {
   try {
     const h = await (await fetch("/health")).json();
     $("dot").classList.add("on");
-    $("status").innerHTML = `Online · ${h.chunks_in_store} chunks · OCR ${h.ocr ? "on" : "off"}<br>${esc(h.llm_model)}`;
+    $("status").innerHTML = `${h.demo ? "Public demo" : "Online"} · ${h.chunks_in_store} chunks · OCR ${h.ocr ? "on" : "off"}<br>${esc(h.llm_model)}`;
+    if (h.demo) {
+      $("syncBtn").hidden = true;
+      $("addDocs").innerHTML = `<div class="side-title">Public demo</div>
+        <div class="upload-msg">Uploads are off here. The documents are a fictional company's.
+        <a href="https://github.com/M-ARHAM-KHAN-07/docchat-rag" target="_blank" rel="noopener" style="color:#fff">Run it locally</a>
+        to chat with your own files.</div>`;
+    }
     $("docList").innerHTML = h.documents.map((d) => {
       const ext = d.name.split(".").pop().toUpperCase();
       return `<div class="doc"><div class="doc-icon">${esc(ext)}</div>
